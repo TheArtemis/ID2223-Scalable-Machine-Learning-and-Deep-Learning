@@ -1,0 +1,71 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\begin{document}
+
+\section*{The ML.ENERGY Benchmark -- Presentation Script}
+
+\subsection*{Slide 1 -- Introduction (30 seconds)}
+
+Hi everyone. How much energy does it take to answer a single prompt? That's
+the question behind the ML.ENERGY Benchmark, a paper by Chung and colleagues
+from NeurIPS 2025. The authors want to know how much energy a response takes
+in a real service, and whether the service can use less energy and still
+respond quickly.
+
+\subsection*{Slide 2 -- Inference energy at scale (1 minute)}
+
+Say you ask a chatbot to summarize an email. The model has already been
+trained. It now has to run to generate your summary. We call that inference.
+One reply is easy to overlook, but a busy service does this millions of times.
+
+At that scale, even a small saving on each response can make a difference to
+the service's electricity use. And if the amount of power available is limited,
+using less energy per response can help the service handle more requests.
+
+So let's zoom in on a single response. To work out how much energy it takes,
+we need to see what else the server is doing at the same time.
+
+\subsection*{Slide 3 -- What changes energy per response (1 minute 30 seconds)}
+
+Each box at the top is a request. The server works on several of them at once.
+That's batching. As soon as one request finishes, the server can take another
+from the queue.
+
+Now look at the two lines underneath. The blue line shows the requests still
+waiting. It goes down as the queue gets shorter. The red line shows the requests
+the server is actually working on. It stays flat in the middle because the
+server keeps filling those four slots. All four requests share the same GPU
+resources. So if you measure a request on its own, you can get a different
+energy figure from what you'd see on a busy server.
+
+The length of the answer matters too. Say two models use the same amount of
+energy per token. If one usually writes longer replies, each reply takes more
+energy on average.
+
+So how do we measure energy per response when several requests share a GPU?
+I'll hand over to the next speaker to show how the benchmark does it.
+
+\subsection*{Slide 4 -- Benchmark approach}
+
+\textbf{TODO} Explain how the benchmark measures energy per response and chooses
+a configuration under a latency constraint.
+
+\subsection*{Slide 5 -- Key result}
+
+\textbf{TODO} Walk through Figure 7a. State the energy saving, the latency target
+and which configuration the authors use as the baseline.
+
+\subsection*{Slide 6 -- Critical reflection}
+
+\textbf{TODO} Explain the group's position. Discuss variable traffic and what
+the energy measurements can tell us about environmental impact.
+
+\subsection*{Slide 7 -- Conclusion}
+
+\textbf{TODO} Give the group's main takeaway and one condition for applying the
+result to a real service.
+
+\end{document}

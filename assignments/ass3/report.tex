@@ -1,0 +1,93 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,booktabs,graphicx}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\captionsetup{font=small,labelfont=bf}
+
+\title{ID2223 Reading Assignment:\\[0.5em]
+\large Critical Reflection on\\\emph{The ML.ENERGY Benchmark}}
+\author{%
+  Lorenzo Deflorian,
+  Riccardo Fragale,
+  Siyue Zhang%
+}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\noindent\textit{Paper:}
+Jae-Won Chung et al.,
+``The ML.ENERGY Benchmark: Toward Automated Inference Energy Measurement and Optimization,''
+arXiv:2505.06371, 2025.
+
+% ---------------------------------------------------------------------------
+\section{Problem}
+% ---------------------------------------------------------------------------
+
+Generative AI services consume energy whenever a trained model is used to answer
+a prompt or generate an image, a process known as inference. As these services
+handle millions of requests, even relatively small differences in the energy
+consumed per response can have a significant impact on their overall electricity
+consumption. In this context, Chung et al.\ argue that electricity demand may
+become a limiting factor in the scalability of such services, making it important
+for operators to understand how much energy is required to generate a response.
+
+However, estimating this energy consumption is not straightforward, as it depends
+on how requests are handled by the underlying infrastructure. Language model
+servers can process multiple requests simultaneously through batching, dynamically
+accepting new requests as others are completed. Since these requests share GPU
+resources, the energy consumed per response can vary depending on the number of
+requests being processed concurrently. Another important factor is the length of
+the generated response. Even if two models consume the same amount of energy per
+token, a model that tends to generate longer answers will ultimately consume more
+energy per response. Understanding how these factors interact under realistic
+serving conditions is therefore essential to identifying opportunities to reduce
+energy consumption without compromising the responsiveness of the service.
+
+% ---------------------------------------------------------------------------
+\section{Approach}
+% ---------------------------------------------------------------------------
+% Describe the approach or solution proposed by the authors.
+% Target: ~3/4 page.
+
+TODO: Summarize the authors' proposed solution. Suggested structure:
+\begin{itemize}
+  \item \textbf{Design principles:} the four key principles for benchmarking ML energy.
+  \item \textbf{Benchmark suite:} how ML.ENERGY measures inference energy under
+        realistic service environments (tasks, models, methodology).
+  \item \textbf{Leaderboard and automation:} the public leaderboard and automated
+        optimization recommendations, and the claimed energy savings.
+  \item \textbf{Key findings:} highlight a few early-2025 results (e.g.\ coverage
+        of models/tasks, case studies on design choices vs.\ energy).
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Critical Reflection}
+% ---------------------------------------------------------------------------
+% Provide your own critical reflection. Explain whether you agree or disagree
+% with the paper's arguments, approach, or conclusions, and give clear reasons.
+% Target: ~3/4 page.
+
+TODO: Take a clear position (agree / partially agree / disagree) and justify it.
+Possible angles to discuss (pick and deepen; do not cover all superficially):
+\begin{itemize}
+  \item Strengths of the measurement methodology and realism of the setup.
+  \item Limitations (hardware coverage, task selection, reproducibility,
+        generalizability beyond the studied stack).
+  \item Whether energy alone is the right optimization target vs.\ carbon,
+        latency, cost, or quality trade-offs.
+  \item Practical usefulness of the automated recommendations for practitioners.
+  \item Broader societal / environmental implications of focusing on inference energy.
+\end{itemize}
+
+Conclude with a short statement of your group's overall stance and why.
+
+\end{document}
