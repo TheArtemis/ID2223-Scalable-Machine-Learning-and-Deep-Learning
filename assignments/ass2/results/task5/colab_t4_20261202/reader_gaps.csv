@@ -1,0 +1,3 @@
+dataset,retrieval gap (percentage points),reader gap (percentage points),gain over closed book (percentage points)
+hotpot,18.0,39.0,27.500000000000004
+squad,5.666666666666664,26.0,57.666666666666664

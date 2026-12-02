@@ -1,0 +1,17 @@
+{
+  "device": "Tesla T4",
+  "reader": "Qwen/Qwen2.5-3B-Instruct",
+  "backend": "vllm",
+  "k": 10,
+  "source_commit": "818c965",
+  "evaluation_utc": "2026-12-02T19:25:42.042327+00:00",
+  "packages": {
+    "torch": "2.14.0",
+    "vllm": "0.34.0",
+    "chromadb": "1.5.9",
+    "transformers": "5.22.2",
+    "sentence-transformers": "5.7.0",
+    "rank_bm25": "0.2.2",
+    "datasets": "5.2.0"
+  }
+}
