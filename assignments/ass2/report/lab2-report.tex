@@ -1,0 +1,128 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=21mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\title{ID2223 Lab 2 -- Retrieval-Augmented Generation\\[0.4em]\large THE MEGA BEST GROUP}
+\author{Riccardo Fragale, Lorenzo Deflorian, Siyue Zhang}
+\date{3 December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1em}
+
+In this lab we will build and evaluate a retrieval-augmented system which will be able to answer questions taken from
+two different development datasets (SQuAD v1.1 development and HotpotQA). 
+SQuAD uses 48 development articles as its search corpus. 
+The HotpotQA index pools paragraphs from 500 questions, so a search can return passages associated with other questions. 
+SQuAD typically asks for a fact in one passage, while HotpotQA requires linking two pieces of evidence or comparing entities. 
+We will use Qwen2.5-3B-Instruct served by vLLM on a GPU Tesla T4. The numerical results describe the current saved runs.
+
+\section{Tasks 1 and 2: Chunking and indexing}
+
+We compare paragraphs, single sentences, three-sentence chunks with one sentence of overlap, and character windows with and without overlap. Each chunk retains its source and character offsets. A boundary can separate an answer from the phrase that identifies it, or split a name or explanation across two chunks. We end character windows near a word boundary where possible. Overlap gives nearby facts a second chance to appear together, at the cost of more chunks to index and possible repetition in the reader's prompt.
+
+We embed each chunk with its article title and store the vector and source metadata in a Chroma collection using cosine distance. The title helps resolve references in short chunks, such as a paragraph beginning with \emph{he}. At query time we embed the questions in a batch and return the top-$k$ chunks. We compare MiniLM, BGE-small, and E5-small. E5 uses \texttt{query:} and \texttt{passage:} to mark the roles it saw during training. BGE uses a retrieval instruction on the query and MiniLM uses plain text. Omitting required prefixes changes the input distribution and can weaken the match between query and passage vectors. Our comparison uses each model's intended format, so it leaves the effect of removing prefixes unmeasured.
+
+\section{Task 3: Retrieval comparison}
+
+Recall@\(k\) averages the fraction of annotated evidence groups hit per question, all@\(k\) measures the share of questions with every group hit, and mean reciprocal rank (MRR) rewards finding the first relevant chunk early. On SQuAD, a hit means overlap with one annotated answer span, so recall and all-gold coincide. In this HotpotQA evaluation, each supporting paragraph is one group and any overlap counts. Finding one of two groups gives half recall and zero all-gold credit. A high MRR can therefore coexist with frequent second-hop misses. We record character counts at each \(k\) to compare configurations at roughly equal text budgets.
+
+\textbf{SQuAD.} With E5 and five hits, single sentences achieved about 92\% recall, compared with about 87\% for non-overlapping 1,000-character windows. Around the 2,500-character budget, single sentences still performed strongly even with less text. We carried forward three-sentence chunks with one sentence of overlap. They gave the highest MRR in the sweep and kept more local context around the answer. Adding overlap to the 1,000-character windows helped recall modestly, consistent with some recoverable boundary errors.
+
+\textbf{HotpotQA.} At five hits, paragraphs and non-overlapping 1,000-character chunks beat single sentences on all-gold retrieval. At a similar text budget, the ranking changed because more short hits could cover more supporting pages. E5 with 300-character windows found both groups on 83\% of questions at about 2,600 characters, compared with about 77\% for the 1,000-character windows at about 2,300 characters. We carried forward the non-overlapping 1,000-character configuration because it covered both groups well with five hits, matched paragraph chunking closely on the measured retrieval metrics, and supplied more surrounding text per hit. Overlap on the 1,000-character windows gave little benefit for HotpotQA's paragraph-level evidence.
+
+E5 gave better recall than BGE and MiniLM on the selected chunkers. MiniLM built those indexes faster. For example, on the HotpotQA 1,000-character chunks, E5 took about 26 seconds to build the index versus 18 seconds for MiniLM, while recall@5 rose from about 74\% to 88\%. We used E5 for both datasets.
+
+\textbf{Neighbour expansion.} At a budget of roughly 2,500 characters, we would use five direct hits on both datasets. On SQuAD, we would use three hits with a one-chunk window if expanding. This produced about 90\% recall at a comparable budget, versus 91\% for five direct hits. For HotpotQA we would keep five hits even with expansion, which added text and left all-gold retrieval unchanged. Expansion stays within the retrieved document, so it cannot recover a missing supporting document. We therefore left it off for the answer-quality sweep.
+
+\section{Tasks 4 and 5: Answer quality, latency, and cost}
+
+Table~\ref{tab:results} compares closed-book answering, dense RAG, cross-encoder reranking of the top 20 dense candidates, LLM query rewriting, BM25, and reciprocal rank fusion of dense and BM25 rankings. We choose \(k=10\) for the downstream comparisons because it gave the best mean answer F1 across the two datasets. HotpotQA alone favoured \(k=5\) over \(k=10\) for dense F1, even though ten hits retrieved both supporting groups more often. On the fixed subset of questions where three hits already found both groups, answer accuracy dropped as we added passages. Once the evidence is present, extra text can give the reader more competing answers.
+
+\begin{table}[!tbp]
+\centering
+\caption{Saved single-shot results on the T4. Answer scores and retrieval rates are fractions. Latency is in milliseconds. GPU-hours extrapolate batched wall time to the full development set.}
+\label{tab:results}
+\footnotesize
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{@{}lrrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Answer} & \multicolumn{2}{c}{Retrieval} & \multicolumn{3}{c}{Accuracy by evidence} & & & \multicolumn{3}{c}{Cost} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-9}\cmidrule(l){12-14}
+System & EM & F1 & Acc. & Rec. & All & Hit & Miss & Joint & p50 & p95 & Tok/q & s/q & GPU-h \\
+\midrule
+\multicolumn{14}{@{}l}{\textbf{SQuAD} ($n=300$)} \\
+Closed book & 0.067 & 0.154 & 0.107 & -- & -- & -- & -- & -- & 159 & 205 & 66 & 0.024 & 0.07 \\
+Dense 3 & 0.610 & 0.709 & 0.663 & 0.890 & 0.890 & 0.723 & 0.182 & 0.643 & 298 & 413 & 417 & 0.153 & 0.45 \\
+Dense 5 & 0.607 & 0.708 & 0.663 & 0.910 & 0.910 & 0.714 & 0.148 & 0.650 & 369 & 540 & 642 & 0.272 & 0.80 \\
+Dense 10 & 0.623 & 0.723 & 0.667 & 0.943 & 0.943 & 0.700 & 0.118 & 0.660 & 742 & 902 & 1219 & 0.679 & 1.99 \\
+Rerank 10 & 0.630 & 0.732 & 0.683 & 0.960 & 0.960 & 0.705 & 0.167 & 0.677 & 787 & 953 & 1199 & 0.690 & 2.03 \\
+Rewrite 10 & 0.607 & 0.711 & 0.653 & 0.910 & 0.910 & 0.703 & 0.148 & 0.640 & 964 & 1203 & 1245 & 0.655 & 1.92 \\
+BM25 10 & 0.587 & 0.699 & 0.650 & 0.917 & 0.917 & 0.691 & 0.200 & 0.633 & 705 & 1016 & 1167 & 0.645 & 1.90 \\
+Hybrid 10 & 0.620 & 0.720 & 0.673 & 0.950 & 0.950 & 0.691 & 0.333 & 0.657 & 768 & 1326 & 1193 & 0.675 & 1.98 \\
+\midrule
+\multicolumn{14}{@{}l}{\textbf{HotpotQA} ($n=200$)} \\
+Closed book & 0.125 & 0.197 & 0.155 & -- & -- & -- & -- & -- & 155 & 319 & 74 & 0.027 & 0.06 \\
+Dense 3 & 0.375 & 0.497 & 0.405 & 0.815 & 0.635 & 0.528 & 0.192 & 0.335 & 329 & 507 & 443 & 0.181 & 0.37 \\
+Dense 5 & 0.390 & 0.508 & 0.410 & 0.880 & 0.760 & 0.474 & 0.208 & 0.360 & 474 & 653 & 712 & 0.318 & 0.65 \\
+Dense 10 & 0.370 & 0.504 & 0.400 & 0.930 & 0.860 & 0.430 & 0.214 & 0.370 & 906 & 1320 & 1413 & 0.866 & 1.78 \\
+Rerank 10 & 0.375 & 0.512 & 0.420 & 0.930 & 0.860 & 0.448 & 0.250 & 0.385 & 992 & 1331 & 1406 & 0.888 & 1.83 \\
+Rewrite 10 & 0.385 & 0.511 & 0.420 & 0.910 & 0.820 & 0.476 & 0.167 & 0.390 & 1412 & 1843 & 1528 & 0.917 & 1.89 \\
+BM25 10 & 0.295 & 0.439 & 0.340 & 0.858 & 0.725 & 0.407 & 0.164 & 0.295 & 987 & 1374 & 1426 & 0.900 & 1.85 \\
+Hybrid 10 & 0.395 & 0.519 & 0.430 & 0.922 & 0.845 & 0.473 & 0.194 & 0.400 & 1020 & 1319 & 1410 & 0.887 & 1.82 \\
+\bottomrule
+\end{tabular}
+
+\parbox{\linewidth}{\vspace{3pt}\footnotesize
+EM is exact match. F1 uses token overlap. Lenient accuracy (Acc.) checks whether the prediction contains a normalized gold answer. Rec. and All are evidence-group recall and all-gold retrieval. Hit and Miss are accuracy conditional on all gold being present or at least one group missing. Joint is the share of all questions with both a correct answer and full evidence. Tok/q counts model input and output tokens. Batched s/q is wall time divided by the question count. Source: \nolinkurl{results/task5/colab_t4_20261203/summary.csv}.}
+\end{table}
+
+\textbf{Which improvements help?} Reranking gives the best SQuAD F1 and all-gold rate. Scoring the question and passage jointly can promote passages with the right fact over other passages on the same topic. Hybrid gives the best HotpotQA F1. Exact names can benefit from BM25 while dense search supports paraphrases. Hybrid's all-gold rate was slightly lower than dense \(k=10\), but more questions had both complete evidence and a correct answer. The other passages and their order can matter even when the all-gold flag is the same. Rewriting adds a generation step and gave mixed F1 results. BM25 alone trailed dense retrieval on both datasets.
+
+\textbf{What does accuracy on a miss show?} The winning systems answered some questions correctly without all the annotated evidence. Partial evidence, another supporting passage, a correct guess, or facts recalled from training could explain these answers. On the same miss subsets, the closed-book reader answered fewer questions correctly, which suggests that incomplete retrieved context can still help.
+
+\textbf{Is the cost justified?} We would keep the F1 winners for batch evaluation. Relative to dense \(k=10\), the estimated full development run costs about 0.04 GPU-hours more per dataset. For interactive use we would start with dense \(k=5\) or smaller. On HotpotQA, dense \(k=5\) gives F1 near 0.51 with a median around half a second, while hybrid gives F1 near 0.52 with a median around one second. Single-query latency uses 20 questions per system after warm-up, with the prefix cache cleared before each timed query. GPU-hour estimates exclude setup and the separate latency measurements.
+
+\subsection{Worked errors}
+
+We inspected saved mistakes from the highest-F1 system on each dataset. These examples compare the original context with the gold-only oracle.
+
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item \textbf{Context distraction (SQuAD).} Asked when Luther had to wake, the reader repeated \emph{Into your hand I commit my spirit} from chunk 3. Chunk 1 stated that he woke at four. Gold-only context restored \emph{At four}. This suggests distraction from a competing passage.
+\item \textbf{Missing evidence (SQuAD).} Asked where Tesla lived while he was described as stylish, the reader answered \emph{Tomingaj}, a place named in chunk 10. Chunk 5 mentioned his New York laboratories, but the annotated passage connecting his appearance to New York City was absent. The oracle answered \emph{New York City}.
+\item \textbf{Reasoning (HotpotQA).} Asked for the base of the company linked to Fastjet Tanzania before rebranding, the reader chose \emph{Dar es Salaam} from chunk 1. Chunk 4 located the target company, Fly540, in Nairobi, Kenya. The oracle repeated the error, indicating a failure to follow the second hop.
+\item \textbf{Missing evidence and a scoring artefact (HotpotQA).} Asked what type of show Dylan Everett starred in in 2015, the reader answered \emph{The Maze Runner}. Chunk 1 identified \emph{Open Heart}, but its genre passage was missing and unrelated chunks discussed \emph{The Maze Runner}. The oracle answered \emph{Mystery-drama}, which gives the genre but fails exact and lenient matching against \emph{American-Canadian mystery-drama}.
+\end{itemize}
+
+Missing gold evidence accompanied about 11\% of the SQuAD errors and 22\% of the HotpotQA errors. For another 28\% and 25\%, respectively, all gold was retrieved and the oracle corrected the answer. The remaining errors persisted despite full evidence in both conditions. Estimating separate rates for distraction, reasoning, and scoring would require reviewing more individual predictions.
+
+\subsection{Controlled ablations}
+
+We kept the reader fixed and compared closed-book, best retrieved, and gold-only contexts. Moving from closed-book to retrieved to gold-only context gave about 11\%, 68\%, and 74\% accuracy on SQuAD and 16\%, 43\%, and 61\% on HotpotQA. Questions with incomplete original evidence contributed about 2 and 7 percentage points to those net gains. The rest came from questions whose retrieved context already contained every gold evidence group. The gains therefore reflect changes in surrounding text as well as recovered evidence. The remaining gaps of 26 and 39 percentage points include reader mistakes such as the Fastjet error and scoring effects such as the Dylan Everett example.
+
+We held the questions fixed at 50 per dataset and added up to eight highly ranked, non-gold distractors. At each distractor count we used the same chunks for the three evidence positions, and all gold evidence fit the prompt budget. With eight distractors, SQuAD fell from 76\% gold-only accuracy to 72\%, 70\%, and 68\% with gold first, middle, and last. HotpotQA fell from 58\% to 46\%, 38\%, and 54\%. Moving gold from the middle to the end recovered eight HotpotQA answers without losing any, while the same move caused a net change of one answer on SQuAD. Extra context can hurt even with evidence present, as in the Luther example. The strength of the position effect depended on the dataset and distractor count.
+
+\section{Task 6: Iterative multi-hop retrieval}
+
+The notebook implements a fixed loop that generates a first search query, retrieves passages, updates evidence notes, and proposes the next query. With three rounds and three hits per round, it can collect up to nine distinct chunks before answering. It batches each generation stage across questions and deduplicates accumulated evidence. The single-shot dense \(k=10\) run gives the closest saved chunk-budget baseline. Its all-gold retrieval and lenient accuracy were about 84\% and 38\% on 170 bridge questions, and 100\% and 50\% on 30 comparison questions. That leaves more measured retrieval headroom on bridge questions. Comparison questions can still require careful reasoning even when both passages are present.
+
+The iterative evaluation is pending. The open comparison is whether the loop improves all-gold retrieval and accuracy on the same HotpotQA questions at a comparable number of unique chunks, especially for bridge questions. The three-round loop makes five sequential calls to the reader model, including the first query and final answer, versus one generation call for dense single-shot RAG. This gives a reason to expect extra latency and token use. The magnitude needs the same per-question timing and token accounting as the single-shot baseline.
+
+\textbf{Illustrative successful trace.} For the notebook's Tokarev question, search first for \emph{Sergei Aleksandrovich Tokarev professor}. Record the named institution, Moscow State University. Search next for \emph{Moscow State University founding year}. A passage giving 1755 supplies the missing fact, which the final answer can use.
+
+\textbf{Illustrative failure trace.} The saved single-shot Dylan Everett example found a passage identifying the 2015 show as \emph{Open Heart}, then gave \emph{The Maze Runner} as the answer. In an iterative loop, a follow-up that repeats the actor's name and year could surface the same unrelated film passages. A query anchored on \emph{Open Heart 2015 television series genre} would test whether the next round can use the bridge entity. These two examples describe query paths to check against saved iterative traces after evaluation.
+
+The optional conditional-agent extension is at the prompt and function-stub stage. To assess its stopping decision, compare early-stop accuracy with accuracy when the step budget forces an answer, and compare steps and costs with the fixed loop.
+
+\section*{Use of AI tools}
+We used AI tools to discuss the lab concepts, help debug the implementation, and draft the report from the notebook and saved outputs.
+
+\end{document}
