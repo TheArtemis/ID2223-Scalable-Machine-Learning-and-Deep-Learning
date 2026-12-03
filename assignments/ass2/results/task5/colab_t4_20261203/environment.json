@@ -1,0 +1,42 @@
+{
+  "device": "Tesla T4",
+  "evaluation_utc": "2026-12-03T13:19:05.093963+00:00",
+  "reader": "Qwen/Qwen2.5-3B-Instruct",
+  "backend": "vllm",
+  "latency_protocol": "One warmup per system; prefix cache reset before each timed question; first 20 questions.",
+  "packages": {
+    "torch": "2.14.0",
+    "vllm": "0.34.0",
+    "chromadb": "1.5.9",
+    "transformers": "5.22.2",
+    "sentence-transformers": "5.7.0",
+    "rank_bm25": "0.2.2",
+    "datasets": "5.2.0"
+  },
+  "original_run": {
+    "device": "Tesla T4",
+    "reader": "Qwen/Qwen2.5-3B-Instruct",
+    "backend": "vllm",
+    "k": 10,
+    "source_commit": "818c965",
+    "evaluation_utc": "2026-12-02T19:25:42.042327+00:00",
+    "packages": {
+      "torch": "2.14.0",
+      "vllm": "0.34.0",
+      "chromadb": "1.5.9",
+      "transformers": "5.22.2",
+      "sentence-transformers": "5.7.0",
+      "rank_bm25": "0.2.2",
+      "datasets": "5.2.0"
+    }
+  },
+  "provenance": {
+    "answer_quality_and_batched_cost": "2 December 2026 Colab T4; unchanged for Task 4 and reader ablation.",
+    "single_question_latency": "3 December 2026 Colab T4; all 16 Task 4 systems; raw samples in latency_samples.csv.",
+    "squad_long_context": "3 December 2026 Colab T4; excludes whole gold passages; rebuilt the index.",
+    "hotpot_long_context": "2 December 2026 Colab T4; original gold-passage exclusion was already correct.",
+    "tables": "Merged from the saved runs; GPU-hours are the original batched wall-time estimates, not the latency rerun."
+  },
+  "base_commit": "6b94090",
+  "code_revision": "Local uncommitted latency and gold-passage exclusion fixes."
+}

@@ -1,0 +1,7 @@
+dataset,context,system,n,EM,F1,Acc
+squad,closed_book,squad/closed_book,300,0.06666666666666667,0.15438855588855588,0.10666666666666667
+squad,retrieved,squad/rerank_k10,300,0.63,0.731798119094229,0.6833333333333333
+squad,oracle,squad/oracle,300,0.6566666666666666,0.7948578119096023,0.74
+hotpot,closed_book,hotpot/closed_book,200,0.125,0.1971819291819292,0.155
+hotpot,retrieved,hotpot/hybrid_k10,200,0.395,0.5188620448179272,0.43
+hotpot,oracle,hotpot/oracle,200,0.56,0.7074761904761906,0.61

@@ -1,0 +1,4 @@
+{
+  "squad": "squad/rerank_k10",
+  "hotpot": "hotpot/hybrid_k10"
+}
