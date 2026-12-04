@@ -16,9 +16,9 @@
 
 ## DistilBERT
 
-- [ ] Fine-tune a pretrained DistilBERT model using the training split and the shared label IDs. Use validation for model selection.
-- [ ] Implement the shared `predict` interface using softmax for confidence.
-- [ ] Save and load the model, tokenizer, and label mapping in `artifacts/distilbert/`.
+- [x] Fine-tune DistilBERT in the notebook and select the checkpoint on validation macro F1.
+- [x] Save the model, tokenizer, and label mapping in `artifacts/distilbert/`.
+- [x] Load the saved artifacts in the inference module and implement `predict` using softmax confidence.
 
 ## Adaptive routing and evaluation
 

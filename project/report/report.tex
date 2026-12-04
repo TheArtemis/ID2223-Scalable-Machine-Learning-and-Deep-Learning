@@ -1,0 +1,90 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=24mm]{geometry}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\begin{document}
+
+{\small ID2223 Final Project\par}
+\medskip
+{\LARGE\bfseries Confidence-Based Adaptive Model Routing\\
+for Efficient NLP Inference\par}
+\medskip
+Lorenzo Deflorian, Riccardo Fragale, Siyue Zhang
+
+\section{Objective}
+
+We test whether confidence-based routing can reduce intent classification latency while maintaining accuracy.
+
+\section{Dataset}
+
+CLINC150 contains English queries for 150 intents. We use the original in-domain splits of 15,000 training, 3,000 validation, and 4,500 test queries. Our loader downloads and validates the data and assigns stable sample and class IDs. \href{https://github.com/clinc/oos-eval}{CLINC150 source (Larson et al., 2019).}
+
+\section{Methodology}
+
+\textbf{DistilBERT.} We fine-tuned \texttt{distilbert-base-uncased} with Hugging Face Trainer using a 64-token limit, a batch size of 32, a learning rate of $5\times10^{-5}$, and seed 42. We compared runs of two and three epochs from the same pretrained model and chose the checkpoint with the highest validation macro F1. The CPU classifier returns the intent and its softmax probability. \href{https://huggingface.co/distilbert/distilbert-base-uncased}{DistilBERT checkpoint.}
+
+\textbf{Logistic regression and routing.} The router will run TF-IDF logistic regression first and use DistilBERT below a confidence threshold chosen on validation. \textbf{TBD} Logistic regression settings and threshold selection.
+
+\textbf{Benchmark.} We will compare the two standalone models and the router on the test split, using the same CPU, warmed-up models, and one query at a time. Timing includes preprocessing and routing. \textbf{TBD} Hardware and warm-up settings.
+
+\newpage
+\section{Results}
+
+\subsection*{DistilBERT on validation}
+
+We kept the three-epoch checkpoint, which improved validation macro F1 by 1.55 percentage points.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Training run & Accuracy & Macro F1 \\
+\midrule
+Two epochs & 94.30\% & 94.25\% \\
+Three epochs & \textbf{95.83\%} & \textbf{95.80\%} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Held-out test benchmark}
+
+DistilBERT use is the share of predictions made by DistilBERT.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+System & Accuracy & Macro F1 & Mean (ms) & P95 (ms) & DistilBERT use \\
+\midrule
+Logistic regression & TBD & TBD & TBD & TBD & TBD \\
+DistilBERT & TBD & TBD & TBD & TBD & TBD \\
+Adaptive routing & TBD & TBD & TBD & TBD & TBD \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{TBD} Accuracy and latency trade-off at the selected threshold.
+
+\section{Running the code}
+
+Run from the repository root.
+
+\begin{verbatim}
+uv sync --locked
+uv run --locked python -m project.dataset
+uv run --locked jupyter notebook project/notebooks/distilbert.ipynb
+\end{verbatim}
+
+Run all notebook cells. The artifacts go in \path{project/artifacts/distilbert/}.
+
+Load \texttt{DistilBertClassifier} from \path{project.models.distilbert}. Use \texttt{predict(text)} for each query.
+
+\textbf{TBD} Commands to train logistic regression and run the threshold sweep and final benchmark.
+
+\end{document}

@@ -11,8 +11,11 @@ project/
 ├── dataset.py          # CLINC150 download, validation, and label mapping
 ├── models/
 │   ├── __init__.py
+│   ├── base.py         # Shared classifier contract and prediction type
 │   ├── logistic.py     # TF-IDF and logistic regression
 │   └── distilbert.py   # Fine-tuned DistilBERT
+├── notebooks/
+│   └── distilbert.ipynb # DistilBERT fine-tuning
 ├── router.py          # Confidence-based routing
 ├── evaluate.py        # Benchmarks and CSV results
 ├── plots.py           # Experimental plots
@@ -50,16 +53,36 @@ id2label = {class_id: label for label, class_id in label2id.items()}
 
 Each DataFrame contains `sample_id`, `text`, and `label`. IDs combine the split and the zero-based row position in the original file, such as `train-00000`. Text and intent labels retain their original values. Class IDs run from 0 to 149 in alphabetical order of the training labels.
 
+## Fine-tune DistilBERT
+
+Open the notebook from the repository root and run all cells with the project Python kernel.
+
+```sh
+uv run --locked jupyter notebook project/notebooks/distilbert.ipynb
+```
+
+The notebook trains for three epochs and saves the checkpoint with the highest macro F1 on `val` in `project/artifacts/distilbert/`.
+
 ## Model contract
 
 ```python
-def predict(self, text: str) -> tuple[str, float]:
+def predict(self, text: str) -> Prediction:
     ...
 ```
 
-The return values are the predicted intent label and a confidence score in `[0, 1]`. Logistic regression uses the maximum `predict_proba` value. DistilBERT uses the maximum softmax probability and maps its predicted class ID back to the original intent label.
+Both classifiers inherit from `IntentClassifier`. The `Prediction` dataclass provides `label` for the original intent and `confidence` for the score in `[0, 1]`. Logistic regression will use the maximum `predict_proba` value, while DistilBERT uses the maximum softmax probability.
 
 Each model will support saving and loading its trained state. Save the classifier and fitted TF-IDF vectorizer in `project/artifacts/logistic/`. Save the model, tokenizer, and label mapping in `project/artifacts/distilbert/`.
+
+After running the notebook, load DistilBERT once and reuse it for predictions.
+
+```python
+from project.models.distilbert import DistilBertClassifier
+
+classifier = DistilBertClassifier()
+prediction = classifier.predict("Set an alarm for 7 AM")
+print(prediction.label, prediction.confidence)
+```
 
 ## Evaluation contract
 
@@ -80,6 +103,6 @@ Use `logistic` and `distilbert` as the values for `model_used`. The field identi
 ## Parallel development
 
 - Logistic regression and DistilBERT can be developed separately using the shared loader and model contract.
-- Routing and evaluation can be developed against simple stand-ins implementing `predict`. Plotting can use example CSV rows with the shared header.
+- Routing and evaluation can use stand-ins that implement the `IntentClassifier` contract. Plotting can use example CSV rows with the shared header.
 
 Track handoffs in [TODO.md](TODO.md).
