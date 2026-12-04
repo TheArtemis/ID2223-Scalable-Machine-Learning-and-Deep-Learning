@@ -30,3 +30,14 @@ outputs/
 !/assignments/ass1/outputs/task4/20261120T141502Z_dd09daff/validation_predictions.csv
 !/assignments/ass1/outputs/task4/20261120T141502Z_dd09daff/validation_robustness.csv
 **/chroma/
+
+# Final project datasets, model artifacts, and temporary files.
+!/project/data/
+/project/data/*
+!/project/data/.gitkeep
+/project/artifacts/*
+!/project/artifacts/.gitkeep
+/project/**/checkpoint-*/
+/project/**/*.safetensors
+/project/**/pytorch_model*.bin
+/project/**/*.tmp

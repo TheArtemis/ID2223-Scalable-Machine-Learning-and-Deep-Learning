@@ -1,0 +1,57 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hmargin=21mm,vmargin=19mm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{empty}
+
+\begin{document}
+
+{\LARGE\bfseries Confidence-Based Adaptive Model Routing\\
+for Efficient NLP Inference\par}
+
+Lorenzo Deflorian, Riccardo Fragale, Siyue Zhang
+
+\section*{1. Problem Description}
+
+Deep learning models can achieve high accuracy in natural language processing tasks, but they often require more computational resources than traditional machine learning models. However, not every input necessarily requires the same model complexity.
+
+This project will investigate whether a confidence-based routing mechanism can reduce inference latency while maintaining classification accuracy. A lightweight model will initially process each incoming request, while a more computationally expensive Transformer model will only be used when the lightweight model is uncertain about its prediction.
+
+The objective is to evaluate the trade-off between classification accuracy, inference latency, and model utilization.
+
+\section*{2. Tools}
+
+The project will run locally using Python, scikit-learn for traditional machine learning, PyTorch and Hugging Face Transformers for model fine-tuning and inference, and pandas and Matplotlib for data analysis and visualization.
+
+\section*{Data}
+
+The project will use the publicly available CLINC150 dataset [\url{https://github.com/clinc/oos-eval}], which contains natural language queries classified into 150 different user intents.
+
+The experiments will focus on the 22,500 in-domain samples, using the predefined training, validation, and test splits containing 15,000, 3,000, and 4,500 samples, respectively.
+
+The dataset is already labelled and structured, requiring minimal preprocessing beyond text vectorization and tokenization.
+
+\section*{4. Methodology and Algorithm}
+
+Two classification models will be developed:
+
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \setlength{\parsep}{0pt}
+  \item A lightweight Logistic Regression model using TF-IDF text representations.
+  \item A pre-trained DistilBERT model fine-tuned for intent classification.
+\end{itemize}
+
+A routing mechanism will first process each input using the lightweight model. If its prediction confidence falls below a configurable threshold, the request will be forwarded to DistilBERT.
+
+Different confidence thresholds will be evaluated on the validation set to identify suitable accuracy-latency trade-offs. The resulting adaptive system will be compared against standalone execution of both models on the held-out test set.
+
+The evaluation will consider classification accuracy, macro F1-score, mean and 95th-percentile inference latency, and the proportion of requests forwarded to DistilBERT. Latency measurements will include preprocessing and routing overhead.
+
+\end{document}
