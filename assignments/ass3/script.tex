@@ -58,14 +58,63 @@ a configuration under a latency constraint.
 \textbf{TODO} Walk through Figure 7a. State the energy saving, the latency target
 and which configuration the authors use as the baseline.
 
-\subsection*{Slide 6 -- Critical reflection}
+\subsection*{Slide 6 -- What does one answer cost? (45 seconds)}
 
-\textbf{TODO} Explain the group's position. Discuss variable traffic and what
-the energy measurements can tell us about environmental impact.
+Let's go back to that email summary. Imagine two models that use exactly the
+same energy per token. One gives you a hundred tokens and the other gives you
+a hundred and thirty-six. They look identical per token, but the second summary
+takes 36\% more energy.
 
-\subsection*{Slide 7 -- Conclusion}
+Why those numbers? The authors actually found a gap of that size in average
+reply length between Mistral Large and Mixtral. It's the equal energy per token
+that's hypothetical. That's why we agree with measuring the whole reply.
+We'd also read the summaries. If the shorter one leaves out the deadline and
+you have to ask again, how much did you really save?
 
-\textbf{TODO} Give the group's main takeaway and one condition for applying the
-result to a real service.
+\subsection*{Slide 7 -- How fast is fast enough? (45 seconds)}
+
+Now think about the 44\% saving we just saw. The important question is what
+we give up to get it. With Llama 3.1 8B, the text comes out more slowly than
+on the fastest setting, but still at about thirteen tokens a second. That's
+one token every 77 milliseconds, comfortably inside the 100 millisecond target.
+
+If I'm still reading the first sentence when the second appears, making that
+second sentence appear even earlier does very little for me. That's why we
+like letting the operator set a speed target. But there's another wait that
+I do notice.
+
+\subsection*{Slide 8 -- How long until the first word? (1 minute)}
+
+Imagine staring at a blank chat window for five seconds. Once the answer
+starts, it streams at exactly the speed we just discussed. Would you call
+that a fast service? This is where we disagree with the authors. Average
+streaming speed alone can't tell us how responsive the chatbot feels.
+
+Think back to the four slots on slide three. During a rush, all four can be
+busy while your request waits in the queue. At night, you might be the only
+user, so there's nobody else to share the GPU's energy use. The benchmark
+estimates energy during the part where all the slots are full.
+
+We'd replay a day of real requests with their original arrival times. We'd
+measure energy per reply across the whole day and check the first-token delay at the 95th
+percentile. That tells us how long the slowest 5\% of requests wait at a minimum.
+
+\subsection*{Slide 9 -- What would we save overall? (1 minute)}
+
+Does saving 44\% of GPU energy mean cutting emissions by 44\%? The paper
+explains why we need to know where and when the electricity was used.
+We also need to know how much of the service's electricity went to the GPUs.
+
+Take a simple example. Suppose the GPUs use half the electricity and everything
+else, including cooling, uses the other half. If that other half stays the
+same, saving 44\% on the GPUs saves 22\% overall. That's an illustration,
+not a measurement from the paper.
+
+To estimate emissions, we'd take the whole service's electricity use hour by
+hour and multiply it by the local grid's carbon intensity for each hour.
+
+So we'd use the benchmark to pick settings worth testing. Before recommending
+a switch, we'd check that people get useful answers promptly under real traffic
+and that the service as a whole uses less electricity.
 
 \end{document}

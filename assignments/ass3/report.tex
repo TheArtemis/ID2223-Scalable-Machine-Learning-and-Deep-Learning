@@ -72,22 +72,39 @@ TODO: Summarize the authors' proposed solution. Suggested structure:
 % ---------------------------------------------------------------------------
 \section{Critical Reflection}
 % ---------------------------------------------------------------------------
-% Provide your own critical reflection. Explain whether you agree or disagree
-% with the paper's arguments, approach, or conclusions, and give clear reasons.
-% Target: ~3/4 page.
+We would use ML.ENERGY to shortlist configurations for a chatbot. Two choices
+make its comparisons useful, but we would want more evidence before predicting
+how much energy or carbon a deployment would save.
 
-TODO: Take a clear position (agree / partially agree / disagree) and justify it.
-Possible angles to discuss (pick and deepen; do not cover all superficially):
-\begin{itemize}
-  \item Strengths of the measurement methodology and realism of the setup.
-  \item Limitations (hardware coverage, task selection, reproducibility,
-        generalizability beyond the studied stack).
-  \item Whether energy alone is the right optimization target vs.\ carbon,
-        latency, cost, or quality trade-offs.
-  \item Practical usefulness of the automated recommendations for practitioners.
-  \item Broader societal / environmental implications of focusing on inference energy.
-\end{itemize}
+\textbf{Measure a complete reply.} We agree that energy per response is the
+right starting point for estimating the energy needed to serve a fixed number of
+requests. Mistral Large produced replies that were 36\% longer on average than
+Mixtral $8{\times}7$B's (Sections 2.3 and 4.2). At equal energy per token,
+that difference alone would mean 36\% more energy per reply. A comparison per
+token would miss it. We would still check that both models answer the question
+equally well, since a short, incomplete reply may prompt a second request.
 
-Conclude with a short statement of your group's overall stance and why.
+\textbf{Set a latency target before minimising energy.} For Llama 3.1 8B,
+the configuration that averaged 77\,ms per output token met a 100\,ms target
+and used 44\% less GPU energy per reply than the fastest configuration
+(Figure 7a). We agree with giving operators this choice. Once the text appears
+faster than a reader can follow, spending more energy to stream it even
+faster may save the reader little time.
+
+\textbf{Test both busy and quiet periods.} We disagree with the claim in
+Section 3.3 that matching reading speed is enough to preserve the user
+experience. A reply can stream smoothly after a long wait in a queue.
+Moreover, Equation (2) estimates energy while batches are full. During quiet
+periods, fewer requests share the GPU's energy use, so the same configuration
+may lose its advantage. We would replay a day's traffic and compare energy per
+reply over the full day alongside the 95th percentile of time to first token.
+
+\textbf{Estimate emissions separately.} The authors explain how to
+convert electricity use into operational emissions (Section 3.4), but their
+measurements cover GPUs (Section 2.1). Even on the same grid, if cooling and
+other equipment draw unchanged power over the same period, a 44\% GPU saving
+translates into a smaller percentage saving for the service. We would compare
+total electricity use for the same workload and apply the local grid's carbon
+intensity for each hour before reporting an emissions reduction.
 
 \end{document}
