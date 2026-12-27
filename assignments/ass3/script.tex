@@ -48,15 +48,60 @@ energy on average.
 So how do we measure energy per response when several requests share a GPU?
 I'll hand over to the next speaker to show how the benchmark does it.
 
-\subsection*{Slide 4 -- Benchmark approach}
+\newpage
+\subsection*{Slide 4 -- Measuring energy on a busy server (2 minutes)}
 
-\textbf{TODO} Explain how the benchmark measures energy per response and chooses
-a configuration under a latency constraint.
+Think back to the flat part of the red line. The requests keep changing,
+but all four slots stay full. The authors call this the steady state.
 
-\subsection*{Slide 5 -- Key result}
+Now imagine your email summary is in one of those slots. Say we measure
+GPU energy from the first word of your summary to the last. That includes
+the energy spent on the other three replies too.
 
-\textbf{TODO} Walk through Figure 7a. State the energy saving, the latency target
-and which configuration the authors use as the baseline.
+So how do we get an estimate for one reply? The authors start by looking
+at all four slots together. They use a tool called Zeus to measure the
+GPU's energy use during that steady period. They also count every token
+the server produces in that time.
+
+We divide the total energy by the number of tokens. That gives us the
+average energy per token. Now we need to know how long a typical reply is.
+Let's say the average is a hundred tokens. We multiply the energy per token
+by a hundred to get our estimate for a complete reply.
+
+The authors repeat the test with the same requests. They might switch to
+a different GPU or let the server handle more requests at once. Now we can
+compare how fast each setting is and how much energy it uses per reply.
+Which setting would we pick for our chatbot?
+
+\subsection*{Slide 5 -- How much energy can we save? (2 minutes)}
+
+Let's look at Figure~7a. Each dot shows a different way to run Llama~3.1~8B.
+The green dots are for A100 GPUs and the purple ones are for H100s.
+
+Start with the fastest setting. It's the dot furthest to the left
+because it has the shortest wait between tokens. Notice how high up it is.
+It also uses the most energy per reply.
+
+Now look at the purple dot on the far right. Compare it with the green
+dot at the bottom of the curve. The green one is further left and a little
+lower. That means it's faster and uses less energy. So we can cross the
+purple dot off our list.
+
+The dots that pass this test trace the black curve. We call it the
+Pareto~frontier.
+
+So where on that curve should we be? The authors set a limit of
+100 milliseconds per token on average. Find 0.1 seconds on the horizontal
+axis. Anything to the right is too slow. Now look for the lowest point
+that still meets the target. That's the one ML.ENERGY picks.
+
+That setting averages 77 milliseconds per token. The text comes out more
+slowly than at the fastest setting. But each reply uses 44\% less GPU energy.
+
+That's the saving for one reply. What if we have to ask twice to get
+the answer we need?
+
+\newpage
 
 \subsection*{Slide 6 -- What does one answer cost? (45 seconds)}
 

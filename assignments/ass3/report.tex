@@ -55,19 +55,42 @@ energy consumption without compromising the responsiveness of the service.
 % ---------------------------------------------------------------------------
 \section{Approach}
 % ---------------------------------------------------------------------------
-% Describe the approach or solution proposed by the authors.
-% Target: ~3/4 page.
 
-TODO: Summarize the authors' proposed solution. Suggested structure:
-\begin{itemize}
-  \item \textbf{Design principles:} the four key principles for benchmarking ML energy.
-  \item \textbf{Benchmark suite:} how ML.ENERGY measures inference energy under
-        realistic service environments (tasks, models, methodology).
-  \item \textbf{Leaderboard and automation:} the public leaderboard and automated
-        optimization recommendations, and the claimed energy savings.
-  \item \textbf{Key findings:} highlight a few early-2025 results (e.g.\ coverage
-        of models/tasks, case studies on design choices vs.\ energy).
-\end{itemize}
+Chung et al.\ developed the ML.ENERGY Benchmark to measure the energy
+consumption of generative AI models during inference. To compare serving
+configurations, they keep the model and requests fixed while varying the
+GPU type, maximum batch size and parallelism strategy. The benchmark uses
+the Zeus library to measure GPU energy and execution time without requiring
+physical access to the hardware.
+
+For diffusion models, the benchmark divides batch energy equally among the
+generated images or videos (Equation~1). For language models, the calculation
+is more complicated. Multiple requests share the same GPU but can start and
+finish at different times. The batch is usually smaller at the beginning and
+end of a run. To better represent a busy server, the authors focus on the
+steady state (Figure~2). During this period, new requests replace completed
+ones and keep the batch full.
+
+ML.ENERGY measures GPU energy and counts output tokens over the same interval.
+Dividing the energy by the token count gives the average energy per token.
+The benchmark multiplies this by the average reply length in tokens to
+estimate energy per response (Equation~2).
+
+The experiments ran on A100 and H100 GPUs using vLLM and Diffusers.
+The early 2025 ML.ENERGY Leaderboard presents results for 40 model
+architectures across six tasks (Section~4).
+
+These measurements also help service providers decide how to run a model.
+ML.ENERGY rules out a configuration if another one is faster
+and uses less energy per response. The remaining configurations form the
+time--energy Pareto frontier (Section~3.3). Figure~7a illustrates this
+trade-off for Llama~3.1~8B. Near the fastest configuration, a small increase
+in the time between tokens can substantially reduce energy consumption.
+
+A chatbot provider can set an upper limit on the average time per output
+token. ML.ENERGY then recommends the most energy-efficient configuration
+within that limit. In this example, the recommended configuration met the
+latency target and used 44\% less GPU energy per response than the fastest one.
 
 % ---------------------------------------------------------------------------
 \section{Critical Reflection}
