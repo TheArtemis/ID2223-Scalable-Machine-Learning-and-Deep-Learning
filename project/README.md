@@ -15,6 +15,7 @@ project/
 │   ├── logistic.py     # TF-IDF and logistic regression
 │   └── distilbert.py   # Fine-tuned DistilBERT
 ├── notebooks/
+│   ├── logistic.ipynb   # TF-IDF and logistic regression training
 │   └── distilbert.ipynb # DistilBERT fine-tuning
 ├── router.py          # Confidence-based routing
 ├── evaluate.py        # Benchmarks and CSV results
@@ -53,9 +54,21 @@ id2label = {class_id: label for label, class_id in label2id.items()}
 
 Each DataFrame contains `sample_id`, `text`, and `label`. IDs combine the split and the zero-based row position in the original file, such as `train-00000`. Text and intent labels retain their original values. Class IDs run from 0 to 149 in alphabetical order of the training labels.
 
-## Fine-tune DistilBERT
+## Train the models
 
-Open the notebook from the repository root and run all cells with the project Python kernel.
+From the repository root, open the notebook for the model you want to train. Run all cells with the project Python kernel.
+
+### Logistic regression
+
+```sh
+uv run --locked jupyter notebook project/notebooks/logistic.ipynb
+```
+
+The notebook fits TF-IDF and logistic regression on `train` and compares `C` values of 1, 10, and 100 on `val`. It saves the pipeline with the highest validation macro F1 to `project/artifacts/logistic/model.joblib`.
+
+On CLINC150 validation, `C=100` achieved 90.93% accuracy and 90.90% macro F1.
+
+### DistilBERT
 
 ```sh
 uv run --locked jupyter notebook project/notebooks/distilbert.ipynb
@@ -70,11 +83,16 @@ def predict(self, text: str) -> Prediction:
     ...
 ```
 
-Both classifiers inherit from `IntentClassifier`. The `Prediction` dataclass provides `label` for the original intent and `confidence` for the score in `[0, 1]`. Logistic regression will use the maximum `predict_proba` value, while DistilBERT uses the maximum softmax probability.
+Both classifiers inherit from `IntentClassifier`. The `Prediction` dataclass provides `label` for the original intent and `confidence` for the score in `[0, 1]`. Logistic regression uses the maximum `predict_proba` value, while DistilBERT uses the maximum softmax probability.
 
-Each model will support saving and loading its trained state. Save the classifier and fitted TF-IDF vectorizer in `project/artifacts/logistic/`. Save the model, tokenizer, and label mapping in `project/artifacts/distilbert/`.
+After training, load each classifier once and reuse it for predictions.
 
-After running the notebook, load DistilBERT once and reuse it for predictions.
+```python
+from project.models.logistic import LogisticRegressionClassifier
+
+logistic = LogisticRegressionClassifier()
+print(logistic.predict("Set an alarm for 7 AM"))
+```
 
 ```python
 from project.models.distilbert import DistilBertClassifier

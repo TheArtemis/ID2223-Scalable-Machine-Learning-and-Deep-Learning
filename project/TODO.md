@@ -10,9 +10,9 @@
 
 ## Logistic Regression
 
-- [ ] Fit TF-IDF and logistic regression on the training split and use validation for model selection.
-- [ ] Implement the shared `predict` interface using `predict_proba` for confidence.
-- [ ] Save and load the fitted vectorizer and classifier together in `artifacts/logistic/`.
+- [x] Fit TF-IDF and logistic regression on the training split and use validation for model selection.
+- [x] Implement the shared `predict` interface using `predict_proba` for confidence.
+- [x] Save and load the fitted vectorizer and classifier together in `artifacts/logistic/`.
 
 ## DistilBERT
 
